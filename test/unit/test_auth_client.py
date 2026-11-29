@@ -14,6 +14,7 @@
 import unittest
 from unittest import TestCase, mock
 
+import sagemaker_mlflow.auth_client as _auth_client_module
 from sagemaker_mlflow.exceptions import MlflowSageMakerException
 from sagemaker_mlflow.auth_client import (
     SageMakerMlflowAuthClient,
@@ -26,6 +27,15 @@ TEST_ROLE_ARN = "arn:aws:iam::123456789012:role/AliceDSRole"
 TEST_USER_ARN = "arn:aws:iam::123456789012:user/alice"
 
 _MODULE = "sagemaker_mlflow.auth_client"
+
+# The client needs full mlflow with Flask-WTF (``sagemaker-mlflow[auth]``) and an
+# mlflow whose AuthServiceClient has the RBAC role API (3.16+). Environments without
+# them, such as the older-mlflow tox environments, skip the tests that build the client.
+requires_auth_server = unittest.skipIf(
+    _auth_client_module._AUTH_SERVER_IMPORT_ERROR is not None
+    or not hasattr(_auth_client_module._AuthServiceClient, "create_role"),
+    "needs sagemaker-mlflow[auth] and mlflow>=3.16",
+)
 
 
 def _mock_response(payload, status_code=200):
@@ -82,6 +92,7 @@ class ValidateRoleArnTest(TestCase):
         self.assertIsNone(_validate_role_arn(TEST_ROLE_ARN))
 
 
+@requires_auth_server
 class ConstructionTest(TestCase):
     def test_uses_explicit_tracking_uri(self):
         self.assertEqual(_client().tracking_uri, TEST_APP_ARN)
@@ -98,6 +109,7 @@ class ConstructionTest(TestCase):
         self.assertIn("No tracking URI", str(ctx.exception))
 
 
+@requires_auth_server
 class CreateUserTest(TestCase):
     def test_rejects_user_arn(self):
         with self.assertRaises(MlflowSageMakerException) as ctx:
@@ -124,6 +136,7 @@ class CreateUserTest(TestCase):
         self.assertEqual(kwargs["json"], {"username": TEST_ROLE_ARN, "password": ""})
 
 
+@requires_auth_server
 class UpdateUserAdminTest(TestCase):
     def test_rejects_user_arn(self):
         with self.assertRaises(MlflowSageMakerException) as ctx:
@@ -144,6 +157,7 @@ class UpdateUserAdminTest(TestCase):
         self.assertNotIn("password", kwargs["json"])
 
 
+@requires_auth_server
 class UpdateUserPasswordBlockedTest(TestCase):
     def test_always_raises(self):
         with self.assertRaises(MlflowSageMakerException) as ctx:
@@ -151,6 +165,7 @@ class UpdateUserPasswordBlockedTest(TestCase):
         self.assertIn("password cannot be set", str(ctx.exception))
 
 
+@requires_auth_server
 class GetDeleteUserValidationTest(TestCase):
     def test_get_user_rejects_user_arn(self):
         with self.assertRaises(MlflowSageMakerException):
@@ -161,6 +176,7 @@ class GetDeleteUserValidationTest(TestCase):
             _client().delete_user(TEST_USER_ARN)
 
 
+@requires_auth_server
 class RoleAssignmentValidationTest(TestCase):
     def test_assign_role_rejects_user_arn(self):
         with self.assertRaises(MlflowSageMakerException):
@@ -171,6 +187,7 @@ class RoleAssignmentValidationTest(TestCase):
             _client().grant_user_permission(TEST_USER_ARN, "experiment", "1", "READ")
 
 
+@requires_auth_server
 class InheritedRoleSurfaceTest(TestCase):
     def test_create_role_is_inherited_and_signed(self):
         # create_role carries no username, so it is used unchanged from the base
@@ -190,6 +207,7 @@ class InheritedRoleSurfaceTest(TestCase):
         self.assertEqual(kwargs["json"], {"workspace": "default", "name": "viewers"})
 
 
+@requires_auth_server
 class ImportOrderTest(TestCase):
     """Importing mlflow first must not break the client (circular import in MLflow)."""
 
