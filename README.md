@@ -31,6 +31,10 @@ To install from source:
 pip install .
 ```
 
+## Telemetry
+
+MLflow 3.x clients send usage telemetry to a third-party endpoint by default. When `sagemaker_mlflow` is loaded, it sets `MLFLOW_DISABLE_TELEMETRY=true` unless the variable is already set. To opt back in, set `MLFLOW_DISABLE_TELEMETRY=false` before `mlflow` and `sagemaker_mlflow` are imported.
+
 ## Custom AWS session
 
 By default, the plugin signs requests using credentials from the boto3 default

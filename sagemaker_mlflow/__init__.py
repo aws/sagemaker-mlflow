@@ -11,6 +11,7 @@
 # ANY KIND, either express or implied. See the License for the specific
 # language governing permissions and limitations under the License.
 
+import os
 from typing import TYPE_CHECKING
 
 import importlib_metadata
@@ -27,6 +28,11 @@ from sagemaker_mlflow.sagemaker_model_registry import (
 
 if TYPE_CHECKING:
     from sagemaker_mlflow.auth_client import SageMakerMlflowAuthClient
+
+
+# MLflow 3.x sends client usage telemetry to a third-party endpoint unless this is set.
+# setdefault keeps an explicit user choice, e.g. MLFLOW_DISABLE_TELEMETRY=false.
+os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 
 __version__ = importlib_metadata.version("sagemaker-mlflow")
 
